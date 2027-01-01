@@ -126,7 +126,7 @@ return [
     // Campaign sending
     'campaigns' => [
         'enabled'    => true,
-        'middleware' => ['api'],           // middleware for campaign management routes
+        'middleware' => ['api'],           // add your auth middleware to expose the campaign API
         'from' => [
             'name'  => env('MAIL_FROM_NAME', 'Newsletter'),
             'email' => env('MAIL_FROM_ADDRESS', 'newsletter@example.com'),
@@ -495,7 +495,15 @@ Tracking (open pixel and link rewriting) is applied automatically to the rendere
 
 ### Campaign API
 
-A full REST API for managing campaigns is available under `/kanpen-api/campaigns`. The middleware protecting these routes defaults to `['api']` and is configurable via `campaigns.middleware` in config.
+A full REST API for managing campaigns is available under `/kanpen-api/campaigns`. These routes can read, edit and send campaigns, so they are not registered until you add your own access control to `campaigns.middleware`:
+
+```php
+'campaigns' => [
+    'middleware' => ['api', 'auth:sanctum', 'can:manage-campaigns'],
+],
+```
+
+With nothing but the `api` and/or `web` groups, every endpoint below returns a `404`. `auth` alone lets in any logged-in user: if your app has public registration, add a gate or a role check as above. Set `campaigns.enabled` to `false` to keep the API off whatever the middleware.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -543,14 +551,6 @@ curl -X POST /kanpen-api/campaigns/1/test \
 ```
 
 The email is sent immediately (not queued) as an exact copy of what subscribers would receive — same subject, same content, same tracking links (though the token won't exist in the database so opens/clicks won't be recorded). Does not create any `CampaignDelivery` records or alter the campaign's status or counts. Works for campaigns in any status — useful for previewing already-sent campaigns too.
-
-To add authentication to campaign routes, update the middleware in config:
-
-```php
-'campaigns' => [
-    'middleware' => ['api', 'auth:sanctum'],
-],
-```
 
 ---
 
@@ -750,6 +750,16 @@ See the [plugin README](https://github.com/mydnic/kanpen-filament-plugin) for fu
 ---
 
 ## Upgrading
+
+### Campaign API now requires access control
+
+The campaign API used to be reachable without authentication unless you changed `campaigns.middleware`. It is now registered only when that list contains something other than the `api` and `web` groups. This also covers config files published earlier, with no edit needed.
+
+- If you never used `/kanpen-api/campaigns`, there is nothing to change.
+- If you already added your own middleware, nothing changes.
+- If you called the API with the default `['api']`, add your authentication to `campaigns.middleware`, otherwise it returns a `404`. The same goes if your authentication lives inside the `api` or `web` group itself: name it explicitly in the list.
+
+If you cache your routes, run `php artisan route:cache` after updating. If you cannot update yet, set `campaigns.enabled` to `false`.
 
 ### From v1.x to v2.x
 

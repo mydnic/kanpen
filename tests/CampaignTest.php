@@ -2,6 +2,7 @@
 
 namespace Mydnic\Kanpen\Test;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
 use Mydnic\Kanpen\Actions\SendCampaignAction;
@@ -14,6 +15,21 @@ use PHPUnit\Framework\Attributes\Test;
 
 class CampaignTest extends TestCase
 {
+    protected function getEnvironmentSetUp($app): void
+    {
+        parent::getEnvironmentSetUp($app);
+
+        $campaigns = (require __DIR__.'/../config/kanpen.php')['campaigns'];
+        $app->get('config')->set('kanpen.campaigns', ['middleware' => ['api', 'auth']] + $campaigns);
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(new GenericUser(['id' => 1]));
+    }
+
     #[Test]
     public function it_creates_a_campaign_via_api(): void
     {

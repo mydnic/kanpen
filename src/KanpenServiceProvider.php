@@ -105,11 +105,23 @@ class KanpenServiceProvider extends ServiceProvider
             });
         }
 
-        if (config('kanpen.campaigns.enabled', true)) {
+        if (config('kanpen.campaigns.enabled', true) && $this->campaignRoutesAreProtected()) {
             Route::group($this->campaignRouteConfiguration(), function () {
                 $this->loadRoutesFrom(__DIR__.'/../routes/campaigns.php');
             });
         }
+    }
+
+    /**
+     * The campaign API can read, edit and send campaigns, so it is never
+     * exposed behind nothing but the 'api' and 'web' groups. Config files
+     * published from earlier versions still carry ['api'] and land here too.
+     */
+    protected function campaignRoutesAreProtected(): bool
+    {
+        $middleware = (array) config('kanpen.campaigns.middleware', ['api']);
+
+        return array_diff($middleware, ['api', 'web']) !== [];
     }
 
     protected function webRouteConfiguration(): array
