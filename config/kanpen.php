@@ -103,7 +103,10 @@ return [
     'campaigns' => [
         'enabled' => true,
 
-        // Middleware applied to campaign management API routes
+        // Middleware applied to campaign management API routes. These routes can
+        // send mail to every subscriber, so they are only registered once you add
+        // your own access control here, e.g. ['api', 'auth:sanctum', 'can:manage-campaigns'].
+        // With nothing but 'api' and/or 'web' they return a 404.
         'middleware' => ['api'],
 
         // Default sender for campaigns (falls back to config('mail.from.*'))
